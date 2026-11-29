@@ -2,6 +2,14 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
+## [0.3.2] — 2026-11-29
+
+Docs update, same card.
+
+- **README:** a before/after screenshot ([#9](https://github.com/davidteles/ha-festive-panel/pull/9)), and *Remove it*, tested versions and links ([#10](https://github.com/davidteles/ha-festive-panel/pull/10)).
+- **New `CHANGELOG.md`** with every release so far ([#11](https://github.com/davidteles/ha-festive-panel/pull/11)).
+- The card's version string now says 0.3.2; that line is the only change to it.
+
 ## [0.3.1] — 2026-11-17
 
 Overlay first, tested card.
@@ -32,6 +40,7 @@ First public release.
 - Christmas countdown card example (Mushroom + card-mod).
 - Festive theme.
 
+[0.3.2]: https://github.com/davidteles/ha-festive-panel/releases/tag/v0.3.2
 [0.3.1]: https://github.com/davidteles/ha-festive-panel/releases/tag/v0.3.1
 [0.3.0]: https://github.com/davidteles/ha-festive-panel/releases/tag/v0.3.0
 [0.2.0]: https://github.com/davidteles/ha-festive-panel/releases/tag/v0.2.0
