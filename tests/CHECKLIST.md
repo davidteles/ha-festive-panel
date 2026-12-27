@@ -1,6 +1,6 @@
 # Manual checklist
 
-What the automated tests (`node tests/card.test.js`) can't see needs a real dashboard or a real tree. Run the relevant part before a release that touches it, and say in the pull request what you checked.
+What the automated tests (`node tests/card.test.js` and `pytest`) can't see needs a real dashboard or a real tree. Run the relevant part before a release that touches it, and say in the pull request what you checked.
 
 ## Overlay card (any dashboard)
 

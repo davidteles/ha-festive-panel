@@ -44,6 +44,13 @@ function inSeason(season, now = new Date()) {
   return from <= to ? today >= from && today <= to : today >= from || today <= to;
 }
 
+/** The state as text. YAML reads on and off without quotes as true and false. */
+function stateText(value) {
+  if (value === true) return "on";
+  if (value === false) return "off";
+  return String(value);
+}
+
 function buildStyles(cfg) {
   const snow = SNOW_LEVELS[cfg.snow] || SNOW_LEVELS.normal;
   const reduced = cfg.respect_reduced_motion
@@ -234,7 +241,8 @@ class FestiveOverlayCard extends HTMLElement {
 
   /** Hang the string lights just below the dashboard header (or at the very top when it is hidden). */
   _placeLights() {
-    if (!this._config) return;
+    // Measuring the header costs an old tablet time on every state change: only while the lights show.
+    if (!this._active || this._editing || !this._config.effects.includes("lights")) return;
     let top = 0;
     if (this._config.lights_top !== undefined) {
       top = Number(this._config.lights_top) || 0;
@@ -268,8 +276,8 @@ class FestiveOverlayCard extends HTMLElement {
     if (!cfg.entity) return true;
     const stateObj = this._hass && this._hass.states[cfg.entity];
     if (!stateObj) return false;
-    const wanted = Array.isArray(cfg.state) ? cfg.state.map(String) : [String(cfg.state)];
-    return wanted.includes(stateObj.state);
+    const wanted = Array.isArray(cfg.state) ? cfg.state : [cfg.state];
+    return wanted.map(stateText).includes(stateObj.state);
   }
 
   _render() {
@@ -310,6 +318,7 @@ class FestiveOverlayCard extends HTMLElement {
     placeholder.hidden = true;
     root.hidden = !active;
     this.toggleAttribute("hidden", !active);
+    this._placeLights();
   }
 }
 

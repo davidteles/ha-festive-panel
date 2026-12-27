@@ -8,7 +8,8 @@ blueprint:
 
 
     The automation does nothing while the tree is unplugged (unavailable), so
-    it can stay enabled all year.
+    it can stay enabled all year. If the tree or Home Assistant was offline
+    before sunset or at the switch-off time, it catches up when it is back.
   domain: automation
   source_url: https://github.com/davidteles/ha-festive-panel/blob/main/blueprints/automation/festive_tree_schedule.yaml
   input:
@@ -59,7 +60,7 @@ blueprint:
           allow_negative: true
     off_time:
       name: Switch-off time
-      description: The tree goes off at this time every night.
+      description: The tree goes off at this time every night. It can be after midnight.
       default: "00:00:00"
       selector:
         time: {}
@@ -78,11 +79,29 @@ max: 5
 variables:
   tree_entity: !input tree
   off_time_input: !input off_time
+  offset_input: !input sunset_offset
   late_nights_input: !input late_nights
   guest_switch: !input guest_switch
   guest_home: "{{ guest_switch not in ['', none, []] and is_state(guest_switch, 'on') }}"
   late_nights_list: >-
     {{ late_nights_input.split(',') | map('trim') | reject('eq', '') | list }}
+  # Back after being offline: was the evening start or the switch-off time missed? Both leave a
+  # run behind, so they were missed when the last run is older. (The evening start is today's
+  # sunset worked out from the next one, so a few minutes of difference don't count.)
+  last_run: "{{ as_timestamp(this.attributes.last_triggered, 0) }}"
+  missed_evening_start: >-
+    {% set o = offset_input %}
+    {% set offset = timedelta(days=o.get('days', 0), hours=o.get('hours', 0), minutes=o.get('minutes', 0), seconds=o.get('seconds', 0))
+       if o is mapping else as_timedelta(o | string) %}
+    {% set sunset = as_datetime(state_attr('sun.sun', 'next_setting'), none) %}
+    {% if sunset is none or offset is none %}{{ false }}{% else %}
+      {% set start = sunset + offset %}
+      {{ last_run < as_timestamp(start if start <= now() else start - timedelta(days=1)) - 600 }}
+    {% endif %}
+  missed_off_time: >-
+    {% set at = today_at(off_time_input) %}
+    {% set last = as_timestamp(at if at <= now() else at - timedelta(days=1)) %}
+    {{ last_run < last and now().timestamp() - last < 6 * 3600 }}
 
 triggers:
   - trigger: sun
@@ -92,14 +111,24 @@ triggers:
   - trigger: state
     entity_id: !input people
     to: home
+    not_from: [unknown, unavailable] # a phone that was offline for a moment didn't arrive
     id: arrived
   - trigger: numeric_state
     entity_id: !input home_zone
     below: 1
+    for: "00:01:00" # and nobody left when it comes back within the minute
     id: everyone_left
   - trigger: time
     at: !input off_time
     id: off_time
+  - trigger: homeassistant
+    event: start
+    id: back
+  - trigger: state
+    entity_id: !input tree
+    from: [unavailable, unknown]
+    to: ["on", "off"]
+    id: back
 
 conditions:
   - alias: The tree is plugged in
@@ -108,10 +137,25 @@ conditions:
 
 actions:
   - choose:
-      - alias: Before sunset, someone home → on
+      - alias: Before sunset (or back in the evening after missing it), someone home → on
         conditions:
-          - condition: trigger
-            id: before_sunset
+          - condition: or
+            conditions:
+              - condition: trigger
+                id: before_sunset
+              - alias: Missed, and the evening isn't over
+                condition: and
+                conditions:
+                  - condition: trigger
+                    id: back
+                  - condition: template
+                    value_template: "{{ missed_evening_start }}"
+                  - condition: sun
+                    after: sunset
+                    after_offset: !input sunset_offset
+                  - condition: template
+                    value_template: >-
+                      {{ off_time_input < '12:00' or now().strftime('%H:%M:%S') < off_time_input }}
           - alias: Someone home, or a guest
             condition: or
             conditions:
@@ -134,11 +178,10 @@ actions:
             condition: sun
             after: sunset
             after_offset: !input sunset_offset
-          - alias: Before the switch-off time (when it is earlier than midnight)
+          - alias: Before the switch-off time (one after midnight comes later than any evening arrival)
             condition: template
             value_template: >-
-              {{ off_time_input in ['00:00', '00:00:00']
-                 or now().strftime('%H:%M:%S') < off_time_input }}
+              {{ off_time_input < '12:00' or now().strftime('%H:%M:%S') < off_time_input }}
           - condition: template
             value_template: "{{ is_state(tree_entity, 'off') }}"
         sequence:
@@ -158,10 +201,18 @@ actions:
           - action: homeassistant.turn_off
             target:
               entity_id: !input tree
-      - alias: Switch-off time → off, except late nights
+      - alias: Switch-off time (or back within six hours after missing it) → off, except late nights
         conditions:
-          - condition: trigger
-            id: off_time
+          - condition: or
+            conditions:
+              - condition: trigger
+                id: off_time
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: back
+                  - condition: template
+                    value_template: "{{ missed_off_time }}"
           - condition: template
             value_template: "{{ is_state(tree_entity, 'on') }}"
           - alias: The evening that is ending is not a late night
