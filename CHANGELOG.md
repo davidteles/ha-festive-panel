@@ -2,6 +2,20 @@
 
 All notable changes to this project. Versions follow [semantic versioning](https://semver.org/); each entry links to its full release notes on GitHub, which also say how each change was tested.
 
+## [0.3.3] — 2026-12-27
+
+The tree schedule catches up after being offline, and fixes for the card and the example ([#15](https://github.com/davidteles/ha-festive-panel/pull/15)).
+
+- **Tree schedule, switch-off time after midnight** (for example 01:00): someone arriving in the evening never lit the tree. Now it does.
+- **Tree schedule, offline at the wrong moment:** if Home Assistant or the tree was offline before sunset or at the switch-off time, the tree stayed off all evening or on all night. It now catches up when it's back. What you switched by hand is left alone if nothing was missed.
+- **Tree schedule, phones:** a phone that drops out for a moment no longer counts as everyone leaving and someone arriving.
+- **Card:** `state: on` without quotes now works. The card measures the dashboard header only while the string lights show.
+- **Auto / On / Off example:** a restart no longer puts the switch back on Auto.
+- **Housekeeping:** SDLC rules and an AI-agent guide ([#13](https://github.com/davidteles/ha-festive-panel/pull/13), [#14](https://github.com/davidteles/ha-festive-panel/pull/14)).
+- **Tests:** the blueprint and the example have automated tests for the first time (29), on Home Assistant 2025.1.4, 2026.10.4 and 2026.12.3, and the card has 18. Both also went through the [manual checklist](https://github.com/davidteles/ha-festive-panel/blob/v0.3.3/tests/CHECKLIST.md) on a throw-away Home Assistant 2026.12.3, with a stand-in tree. Not yet tried with a real tree.
+
+_Upgrading:_ update the card and reload the browser. Re-import the tree schedule blueprint. If you use the Auto / On / Off example, remove the `initial:` line from your copy.
+
 ## [0.3.2] — 2026-11-29
 
 Docs update, same card.
@@ -40,6 +54,7 @@ First public release.
 - Christmas countdown card example (Mushroom + card-mod).
 - Festive theme.
 
+[0.3.3]: https://github.com/davidteles/ha-festive-panel/releases/tag/v0.3.3
 [0.3.2]: https://github.com/davidteles/ha-festive-panel/releases/tag/v0.3.2
 [0.3.1]: https://github.com/davidteles/ha-festive-panel/releases/tag/v0.3.1
 [0.3.0]: https://github.com/davidteles/ha-festive-panel/releases/tag/v0.3.0
