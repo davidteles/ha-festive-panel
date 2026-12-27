@@ -2,7 +2,7 @@
  * Tests for dist/festive-overlay-card.js, with a tiny fake DOM (no browser).
  *   node tests/card.test.js
  * Covers: the season window across the new year, taps passing through,
- * reduced motion, edit mode, entity states and config errors.
+ * reduced motion, edit mode, entity states, where the lights hang and config errors.
  * What needs a real dashboard is in tests/CHECKLIST.md.
  */
 "use strict";
@@ -122,6 +122,12 @@ test("a list of states", () => {
   const c = card({ entity: "light.tree", state: ["on", "playlist"] }, hassWith("playlist"));
   ok(!c.hasAttribute("hidden"));
 });
+test("on and off without quotes (YAML reads them as true and false)", () => {
+  ok(!card({ entity: "light.tree", state: true }, hassWith("on")).hasAttribute("hidden"), "state: on");
+  ok(!card({ entity: "light.tree", state: false }, hassWith("off")).hasAttribute("hidden"), "state: off");
+  ok(!card({ entity: "light.tree", state: [true, "playlist"] }, hassWith("on")).hasAttribute("hidden"), "in a list");
+  ok(card({ entity: "light.tree", state: true }, hassWith("off")).hasAttribute("hidden"), "still hidden when off");
+});
 test("unplugged tree (missing or unavailable) shows nothing", () => {
   ok(card({ entity: "light.tree" }, { states: {} }).hasAttribute("hidden"), "missing");
   ok(card({ entity: "light.tree" }, hassWith("unavailable")).hasAttribute("hidden"), "unavailable");
@@ -142,6 +148,49 @@ test("only the chosen effects are drawn", () => {
   const html = card({ effects: ["snow"] }).shadowRoot.innerHTML.split("</style>")[1]; // elements, not CSS
   ok(html.includes("layer near"), "snow drawn");
   ok(!html.includes('class="bulbs"') && !html.includes('class="glow"'), "lights and glow not drawn");
+});
+
+// ---------------------------------------------------------------- where the lights hang
+
+/** A card inside a dashboard whose header is 56 px high; counts how often the header is measured. */
+function cardUnderHeader(config, state) {
+  const c = new Card();
+  const seen = { measured: 0, top: null };
+  const header = { getBoundingClientRect() { seen.measured += 1; return { height: 56, bottom: 56 }; } };
+  const dashboard = { tagName: "HUI-ROOT", isConnected: true, shadowRoot: { querySelector: () => header } };
+  c.getRootNode = () => ({ host: dashboard });
+  c.style = { setProperty: (name, value) => { if (name === "--festive-top") seen.top = value; } };
+  c.setConfig(config);
+  c.connectedCallback();
+  c.hass = hassWith(state);
+  return [c, seen];
+}
+test("the lights hang just below the header", () => {
+  const [, seen] = cardUnderHeader({ entity: "light.tree" }, "on");
+  eq(seen.top, "56px");
+});
+test("lights_top wins over the header", () => {
+  const [, seen] = cardUnderHeader({ entity: "light.tree", lights_top: 12 }, "on");
+  eq(seen.top, "12px");
+  eq(seen.measured, 0, "header measured");
+});
+test("the header is only measured while the lights show", () => {
+  const [c, seen] = cardUnderHeader({ entity: "light.tree" }, "off");
+  for (let i = 0; i < 5; i += 1) c.hass = hassWith("off");
+  eq(seen.measured, 0, "while hidden:");
+  c.hass = hassWith("on");
+  ok(seen.measured > 0, "measured once they show");
+  eq(seen.top, "56px");
+  const [, snowOnly] = cardUnderHeader({ entity: "light.tree", effects: ["snow"] }, "on");
+  eq(snowOnly.measured, 0, "only snow:");
+});
+test("back from edit mode, the lights hang in the right place at once", () => {
+  const [c, seen] = cardUnderHeader({ entity: "light.tree" }, "off");
+  c.editMode = true;
+  c.hass = hassWith("on");
+  eq(seen.measured, 0, "while editing:");
+  c.editMode = false;
+  eq(seen.top, "56px");
 });
 
 // ---------------------------------------------------------------- config errors

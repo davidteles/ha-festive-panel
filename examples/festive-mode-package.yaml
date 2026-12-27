@@ -12,7 +12,7 @@ input_select:
       - "Auto"
       - "On"
       - "Off"
-    initial: "Auto"
+    # Starts on Auto the first time; without "initial", a restart keeps what you chose.
 
 template:
   - binary_sensor:

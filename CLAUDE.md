@@ -4,8 +4,8 @@ Rules for AI coding agents (Claude Code) working in this repository. They add to
 
 ## About this repo
 - Kind: dashboard card + blueprint + theme (public, HACS)
-- Tests: `node --check dist/festive-overlay-card.js && node tests/card.test.js`
-- Checks CI runs: card syntax + `node tests/card.test.js`, YAML checks, HACS validation; manual `tests/CHECKLIST.md`
+- Tests: `node --check dist/festive-overlay-card.js && node tests/card.test.js`; `pip install -r requirements_test.txt && pytest` (Python 3.14)
+- Checks CI runs: card syntax + `node tests/card.test.js`, scenario tests (`pytest -q`), YAML checks, HACS validation; manual `tests/CHECKLIST.md`
 - Version lives in: `CHANGELOG.md` + the release tag
 
 ## Who decides

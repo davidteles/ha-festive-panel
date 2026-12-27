@@ -27,7 +27,7 @@ That's the whole overlay: no Mushroom, no card-mod, no helpers. **To remove it,*
 | An Auto / On / Off switch for the family | [Two helpers](#auto--on--off-switch) | Nothing else |
 | The tree to switch itself on and off | [Tree schedule blueprint](#festive-tree-schedule-blueprint) | Home Assistant 2025.1+ |
 | A countdown card | [Countdown example](#christmas-countdown-card) | Mushroom, card-mod |
-| Red-and-gold colours | [Festive theme](#festive-theme) | Nothing else |
+| Red-and-gold colors | [Festive theme](#festive-theme) | Nothing else |
 
 ---
 
@@ -112,9 +112,10 @@ What it does:
 
 - **Before sunset** (15 minutes by default) the tree comes on — only if someone is home, so an empty house stays dark.
 - **Someone arrives** between then and midnight → on.
-- **Everyone leaves** → off.
+- **Everyone leaves** → off (after a minute, so a phone that drops out for a moment doesn't count as leaving).
 - **Every night** at the switch-off time (midnight by default) → off, **except the late nights** you list (`12-24, 12-25, 12-31` by default — the date of the *evening*, so it stays on into the 25th, the 26th and New Year's Day).
 - While the tree is **unplugged** (`unavailable`) it does nothing, so you can leave the automation on all year.
+- **Offline at the wrong moment?** If the tree or Home Assistant was offline before sunset or at the switch-off time, it catches up when it's back: on while it's still evening, off within six hours. What you switched by hand meanwhile is left alone when nothing was missed.
 
 Inputs: the tree (light or switch), the home zone, the people whose arrival counts, the sunset offset, the switch-off time and the late nights.
 
@@ -166,7 +167,12 @@ Each piece comes off on its own:
 
 ## Testing
 
-`node tests/card.test.js` checks the overlay card without a browser (season across the new year, taps passing through, reduced motion, edit mode, entity states, config errors). It runs on every change. What needs a real dashboard or tree is in [tests/CHECKLIST.md](tests/CHECKLIST.md).
+Both run on every change:
+
+- `node tests/card.test.js` checks the overlay card without a browser (season across the new year, taps passing through, reduced motion, edit mode, entity states, where the lights hang, config errors).
+- `pip install -r requirements_test.txt && pytest` (Python 3.14) runs the real tree blueprint and the Auto / On / Off example in a throw-away Home Assistant with a made-up tree: normal days, late nights, guests, restarts and a tree or phone that drops out.
+
+What needs a real dashboard or tree is in [tests/CHECKLIST.md](tests/CHECKLIST.md).
 
 ## Ideas and contributions
 
